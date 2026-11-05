@@ -132,61 +132,13 @@ def main():
     # 규약이 다르다. 그런데 매 런마다 nutty/cafe24 daily_sales 전 기간을 덮어써 원장값을 밀어냈다.
     # 카페24 매출은 대시보드 매출 업로드 폼과 rebuild_sales_full.py 가 Sales 시트에서 적재한다.
 
-    # 2. Meta Ads
-    print("\n📊 2. Meta Ads...")
-    def sync_meta():
-        sheet = gc.open_by_key(SHEET_META)
-        meta_tabs = {
-            "너티_campaign_v2": "nutty", "너티_campaign": "nutty",
-            "아이언펫_campaign_v2": "ironpet", "아이언펫_campaign": "ironpet",
-            "큐모발검사_campaign_v2": "balancelab", "큐모발검사_campaign": "balancelab",
-        }
-        rows = []
-        for tab, brand in meta_tabs.items():
-            try:
-                ws = sheet.worksheet(tab)
-                recs = ws.get_all_records()
-            except: continue
-            for r in recs:
-                d = parse_date(r.get("날짜",""))
-                if not d: continue
-                spend = safe_num(r.get("지출금액", r.get("지출 금액", r.get("지출액", r.get("비용", 0)))))
-                impressions = safe_int(r.get("노출수", r.get("노출", 0)))
-                clicks = safe_int(r.get("인라인링크클릭", r.get("클릭수", r.get("클릭", 0))))
-                reach = safe_int(r.get("도달", 0))
-                conversions = safe_int(r.get("구매수", r.get("구매", r.get("전환수", r.get("전환", 0)))))
-                conv_value = safe_num(r.get("전환값", r.get("구매전환값", r.get("구매 전환 값", 0))))
-                rows.append({
-                    "date": d, "brand": brand, "channel": "meta",
-                    "spend": spend, "impressions": impressions, "clicks": clicks, "reach": reach,
-                    "conversions": conversions, "conversion_value": conv_value,
-                })
-        agg = defaultdict(lambda: {"spend": 0, "impressions": 0, "clicks": 0, "reach": 0, "conversions": 0, "conversion_value": 0})
-        for r in rows:
-            key = (r["date"], r["brand"], r["channel"])
-            for k in ["spend", "impressions", "clicks", "reach", "conversions", "conversion_value"]:
-                agg[key][k] += r.get(k, 0)
-        rows = []
-        for (d, b, c), data in agg.items():
-            row_data = {
-                "date": d, "brand": b, "channel": c,
-                "spend": data["spend"], "impressions": data["impressions"], "clicks": data["clicks"],
-                "conversions": data["conversions"], "conversion_value": data["conversion_value"],
-                "roas": data["conversion_value"]/data["spend"] if data["spend"] > 0 else 0,
-                "ctr": data["clicks"]/data["impressions"]*100 if data["impressions"] > 0 else 0,
-                "cpc": data["spend"]/data["clicks"] if data["clicks"] > 0 else 0,
-            }
-            if data["reach"] > 0:
-                row_data["reach"] = data["reach"]
-            rows.append(row_data)
-        return dedup_upsert(sb, "daily_ad_spend", rows, "date,brand,channel")
-    
-    try:
-        hb_ok("meta", retry_with_backoff(sync_meta, "Meta Ads"))
-    except Exception as e:
-        errors.append(str(e)); hb("meta", ok=False, note=str(e))
-        print(f"  ❌ {e}")
-    
+    # 2. Meta Ads — 시트 기반 구버전 비활성화 (2026-11-05)
+    # sync_meta_api.py (API 직접 수집, 최근 30일)로 대체됨.
+    # ★ 구버전은 메타 시트의 '너티_campaign_v2'·'너티_campaign' 처럼 v2/구 탭을 같은 날짜끼리 더해
+    #   전 기간을 덮어썼다. 두 탭이 2025-12-22~2026-02-13 을 똑같이 담고 있어 그 구간 너티 메타가
+    #   매 런마다 정확히 2배로 되살아났다(광고관리자 1월 4,492,116원 vs DB 8,984,232원).
+    print("\n📊 2. Meta Ads... (API 기반 sync_meta_api.py에서 별도 수집, 스킵)")
+
     # 3. Naver SA — 시트 기반 구버전 비활성화
     # sync_naver_sa.py (API 직접 수집, 전환매출 convAmt 포함)로 교체됨.
     # ★ 구버전은 "캠페인_성과" 시트 '전 기간'을 읽어 conversion_value=0 / roas=0 으로
