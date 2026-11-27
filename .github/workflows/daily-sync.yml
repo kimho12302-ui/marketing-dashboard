@@ -66,8 +66,12 @@ jobs:
           META_ADS_TOKEN: ${{ secrets.META_ADS_TOKEN }}
         run: python scripts/channel_collect.py meta
 
+      # 2026-11-27: 구글 애즈는 2026-05-14 부터 일부러 멈춘 채널이라 매 회차 실패로 떠 실패 알림에 잡음만 됐다.
+      #   저장소 변수 GOOGLE_ADS_ENABLED 가 'true' 일 때만 돈다(다시 켤 때: Settings > Variables 에 GOOGLE_ADS_ENABLED=true).
+      #   건너뛰면 outcome 이 skipped 라 실패 요약에 안 잡힌다. 대시보드 상태 화면은 이미 「중단(의도)」로 본다
       - name: Google Ads (API 직접 수집, stale 시트 대체)
         id: google_ads
+        if: ${{ vars.GOOGLE_ADS_ENABLED == 'true' }}
         continue-on-error: true
         env:
           GOOGLE_ADS_CLIENT_ID: ${{ secrets.GOOGLE_ADS_CLIENT_ID }}
