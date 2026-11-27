@@ -1,11 +1,12 @@
-"""전체 시트 데이터 → Supabase 동기화 (재시도 로직 포함)"""
+"""밸런스랩 네이버 검색광고(별도 계정) → Supabase 동기화 (재시도 로직 포함).
+예전엔 시트 여러 개를 읽어 DB 에 넣고 시트 역동기화까지 했으나 2026-11-27 기준 남은 일은 7단계뿐이다
+(1~6단계는 API 스크립트로 옮기거나 제거, 8단계 시트 역동기화는 워크플로 스텝으로).
+"""
 import sys
 sys.stdout.reconfigure(encoding='utf-8')
 import time
 import os
 from collections import defaultdict
-import gspread
-from google.oauth2.service_account import Credentials
 from supabase import create_client
 
 # bl_campaign_map 등 같은 폴더 모듈을 CI 에서도 import 할 수 있게 한다.
@@ -118,11 +119,6 @@ def hb_ok(source, result):
     hb(source, ok=True, rows=rows, latest_date=latest)
 
 def main():
-    creds = Credentials.from_service_account_file(SA_JSON, scopes=[
-        'https://www.googleapis.com/auth/spreadsheets.readonly',
-        'https://www.googleapis.com/auth/drive.readonly'
-    ])
-    gc = gspread.authorize(creds)
     sb = create_client(SUPABASE_URL, SUPABASE_KEY)
     
     errors = []
@@ -158,37 +154,13 @@ def main():
     # 구버전은 sessions=page_view(잘못된 매핑), signups=0(하드코딩) 문제가 있었음
     print("\n📊 5. GA4 퍼널... (API 기반 sync_ga4_funnel.py에서 별도 수집, 스킵)")
     
-    # 6. GA4 캠페인별 광고비
-    print("\n📊 6. GA4 캠페인별 광고비...")
-    def sync_ga4_campaigns():
-        sheet = gc.open_by_key(SHEET_GA4)
-        ws = sheet.worksheet("campaign_type")
-        recs = ws.get_all_records()
-        rows = []
-        for r in recs:
-            d = parse_date(r.get("date",""))
-            if not d: continue
-            spend = safe_num(r.get("adCost", 0))
-            if spend == 0: continue
-            campaign = str(r.get("campaignType", "unknown"))
-            rows.append({
-                "date": d, "brand": "nutty", "channel": f"ga4_{campaign}",
-                "spend": spend, "impressions": safe_int(r.get("adImpressions", 0)),
-                "clicks": safe_int(r.get("adClicks", 0)),
-                "conversions": safe_int(r.get("ecommercePurchases", 0)),
-                "conversion_value": safe_num(r.get("purchaseRevenue", 0)),
-                "roas": safe_num(r.get("purchaseRevenue",0))/spend if spend > 0 else 0,
-                "ctr": safe_int(r.get("adClicks",0))/safe_int(r.get("adImpressions",1))*100 if safe_int(r.get("adImpressions",0)) > 0 else 0,
-                "cpc": spend/safe_int(r.get("adClicks",1)) if safe_int(r.get("adClicks",0)) > 0 else 0,
-            })
-        return dedup_upsert(sb, "daily_ad_spend", rows, "date,brand,channel")
-    
-    try:
-        hb_ok("ga4_campaigns", retry_with_backoff(sync_ga4_campaigns, "GA4 캠페인"))
-    except Exception as e:
-        errors.append(str(e)); hb("ga4_campaigns", ok=False, note=str(e))
-        print(f"  ❌ {e}")
-    
+    # 6. GA4 캠페인별 광고비: 2026-11-27 제거.
+    # GA4 시트 'campaign_type'(구글 애즈 광고비 익스포트)는 구글 애즈를 멈춘 2026-05-14 뒤로 새 행이 없는데
+    # 매 회차 전 기간을 다시 읽어 같은 행을 덮어썼다. 대시보드 상태 화면도 이미 「중단(의도)」로 본다.
+    # 구글 애즈를 다시 켜면 sync_google_ads_api.py(API 직접)가 광고비를 넣는다. 이미 쌓인 ga4_* 행은 지우지 않는다.
+    # (수집경로-지도-2026-11-27, 정리 3)
+    print("\n📊 6. GA4 캠페인별 광고비... (2026-11-27 제거, 구글 애즈 중단)")
+
     # 7. 밸런스랩 네이버 SA (별도 계정)
     print("\n📊 7. 밸런스랩 네이버 SA...")
     def sync_balancelab_naver():
@@ -368,37 +340,14 @@ def main():
         print("🎉 DB 동기화 완료!")
         print("=" * 80)
         
-        # 8. DB → 시트 동기화
-        print("\n📊 8. DB → 시트 역동기화...")
-        import subprocess
-        import os
-        
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        sheet_sync_script = os.path.join(script_dir, "sync_db_to_sheet_all_brands.py")
-        
-        try:
-            result = subprocess.run(
-                ["python", sheet_sync_script],
-                capture_output=True,
-                text=True,
-                encoding='utf-8',
-                timeout=180
-            )
-            
-            if result.returncode == 0:
-                print("  ✅ 시트 역동기화 완료")
-                print(result.stdout)
-            else:
-                print(f"  ⚠ 시트 역동기화 실패 (exit {result.returncode})")
-                print(result.stderr)
-                # 시트 동기화 실패는 전체 실패로 처리하지 않음 (DB는 성공했으므로)
-        except subprocess.TimeoutExpired:
-            print("  ⚠ 시트 역동기화 타임아웃 (180초 초과)")
-        except Exception as e:
-            print(f"  ⚠ 시트 역동기화 에러: {e}")
-        
+        # 8. DB → 시트 역동기화: 2026-11-27 제거.
+        # 워크플로 daily-sync.yml 의 「DB → 브랜드별 Paid 시트」 스텝이 같은 스크립트(sync_db_to_sheet_all_brands.py)를
+        # 메타·네이버 수집이 다 끝난 뒤에 다시 돌린다. 여기서 먼저 돌면 메타·네이버가 들어오기 전 숫자를 시트에 썼다가
+        # 바로 덮어쓰는 셈이라 한 회차에 두 번 썼다(수집경로-지도-2026-11-27, 정리 1).
+        # 로컬에서 sync_all.py 만 돌렸다면 시트는 따로: python scripts/sync_db_to_sheet_all_brands.py <시작> <끝>
+
         print("\n" + "=" * 80)
-        print("🎉 전체 동기화 완료! (DB + 시트)")
+        print("🎉 전체 동기화 완료! (DB. 시트 역동기화는 워크플로 다음 스텝)")
         print("=" * 80)
         
         # 성공 알림 발송 (간단하게)

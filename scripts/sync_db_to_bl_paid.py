@@ -3,7 +3,7 @@ import os
 """DB(밸런스랩 광고비) → 밸런스랩 시트(1sQclVno)의 [Q]Paid 자동 동기화.
 메인 시트와 컬럼이 다른 [Q]Paid 전용. 채널: naver_search/shopping/meta/gfa.
 0-가드: DB cost>0 인 채널만 기록 → 시트 수기값(특히 GFA) 0-덮어쓰기 방지.
-사용: python sync_db_to_bl_paid.py [START END] [--apply]   (기본 dry-run, 최근 10일)
+사용: python sync_db_to_bl_paid.py [START END] [--apply]   (기본 dry-run, 최근 30일)
 """
 import sys, re
 sys.stdout.reconfigure(encoding='utf-8')
@@ -19,7 +19,9 @@ if len(args) >= 2:
     START, END = args[0], args[1]
 else:
     END = datetime.now().strftime("%Y-%m-%d")
-    START = (datetime.now() - timedelta(days=10)).strftime("%Y-%m-%d")
+    # 2026-11-27: 10 → 30일. 같은 탭을 쓰던 sync_db_to_sheet_all_brands.update_balancelab_sheet(30일)를 지우면서
+    #   범위가 줄지 않게 맞췄다. 메타는 매 회차 30일을 다시 받으므로 그만큼 시트에도 반영한다. 0-가드라 수기값은 안 덮는다
+    START = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d")
 
 SA = os.path.expanduser("~/.naver-searchad/google-service-account.json")
 BL_ID = "1sQclVno_knYQ3v9-0jZEcwuWuRrP84J481V4wD_ab74"
@@ -52,8 +54,10 @@ print(f"=== DB→[Q]Paid 밸런스랩 동기화 {START}~{END} (apply={APPLY}) ==
 batch, written = [], 0
 for date in sorted(by_date):
     dt = datetime.strptime(date, "%Y-%m-%d")
-    target = f"{dt.month}월 {dt.day}일"
-    rn = next((i + 1 for i, row in enumerate(vals) if row and target in str(row[0])), None)
+    # 2026-11-27: 부분 문자열 일치였다("1월 5일" 이 위쪽 "11월 5일 (목)" 행에 먼저 걸림). A열 맨 앞에 붙여 찾는다.
+    #   요일은 보지 않는다("1월 1일 (수)" 처럼 요일이 틀린 행이 있다)
+    pat = re.compile(rf"\s*{dt.month}월 {dt.day}일(?!\d)")
+    rn = next((i + 1 for i, row in enumerate(vals) if row and pat.match(str(row[0]))), None)
     if not rn:
         print(f"  {date}: 시트 행 없음 → 스킵"); continue
     parts = []

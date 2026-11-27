@@ -157,80 +157,11 @@ def update_sheet(ws, data_by_date, brand_name):
         return len(data_by_date), len(batch_data)
     return 0, 0
 
-def update_balancelab_sheet(sb, start_date, end_date):
-    """밸런스랩 [Q]Paid 시트 업데이트"""
-    print(f"🔹 balancelab → [Q]Paid")
-    
-    BALANCELAB_SHEET_ID = "1sQclVno_knYQ3v9-0jZEcwuWuRrP84J481V4wD_ab74"
-    
-    creds = Credentials.from_service_account_file(SA_JSON, scopes=[
-        'https://www.googleapis.com/auth/spreadsheets',
-        'https://www.googleapis.com/auth/drive'
-    ])
-    gc = gspread.authorize(creds)
-    
-    sheet = gc.open_by_key(BALANCELAB_SHEET_ID)
-    ws = sheet.worksheet("[Q]Paid")
-    
-    result = sb.table('daily_ad_spend').select('*').eq('brand', 'balancelab').gte('date', start_date).lte('date', end_date).execute()
-    
-    by_date = {}
-    for r in result.data:
-        date = r['date']
-        if date not in by_date:
-            by_date[date] = {
-                'naver_search_cost': 0, 'naver_search_imp': 0, 'naver_search_click': 0,
-                'naver_shopping_cost': 0, 'naver_shopping_imp': 0, 'naver_shopping_click': 0,
-                'meta_cost': 0, 'meta_imp': 0, 'meta_click': 0, 'meta_reach': 0
-            }
-        
-        channel = r['channel']
-        if channel == 'naver_search':
-            by_date[date]['naver_search_cost'] += r['spend']
-            by_date[date]['naver_search_imp'] += r['impressions']
-            by_date[date]['naver_search_click'] += r['clicks']
-        elif channel == 'naver_shopping':
-            by_date[date]['naver_shopping_cost'] += r['spend']
-            by_date[date]['naver_shopping_imp'] += r['impressions']
-            by_date[date]['naver_shopping_click'] += r['clicks']
-        elif channel == 'meta':
-            by_date[date]['meta_cost'] += r['spend']
-            by_date[date]['meta_imp'] += r['impressions']
-            by_date[date]['meta_click'] += r['clicks']
-            by_date[date]['meta_reach'] += r.get('reach', 0)
-    
-    all_values = ws.get_all_values()
-    batch_data = []
-    
-    for date_str, data in by_date.items():
-        dt = datetime.strptime(date_str, "%Y-%m-%d")
-        DAY_NAMES = ["월", "화", "수", "목", "금", "토", "일"]
-        target_date = f"{dt.month}월 {dt.day}일 ({DAY_NAMES[dt.weekday()]})"
-        
-        for i, row in enumerate(all_values):
-            if target_date in str(row[0]):
-                row_num = i + 1
-                print(f"    {target_date} (행{row_num}): 네이버검색={data['naver_search_cost']:,}원 | 메타={data['meta_cost']:,}원")
-                
-                batch_data.extend([
-                    {'range': f'E{row_num}', 'values': [[data['naver_search_cost']]]},
-                    {'range': f'F{row_num}', 'values': [[data['naver_search_imp']]]},
-                    {'range': f'G{row_num}', 'values': [[data['naver_search_click']]]},
-                    {'range': f'J{row_num}', 'values': [[data['naver_shopping_cost']]]},
-                    {'range': f'K{row_num}', 'values': [[data['naver_shopping_imp']]]},
-                    {'range': f'L{row_num}', 'values': [[data['naver_shopping_click']]]},
-                    {'range': f'P{row_num}', 'values': [[data['meta_cost']]]},
-                    {'range': f'R{row_num}', 'values': [[data['meta_click']]]},
-                    {'range': f'S{row_num}', 'values': [[data['meta_imp']]]},
-                    {'range': f'U{row_num}', 'values': [[data['meta_reach']]]},
-                ])
-                break
-    
-    if batch_data:
-        ws.batch_update(batch_data)
-        print(f"  ✅ {len(by_date)}개 날짜 업데이트 완료\n")
-    else:
-        print(f"  ⏭️ 데이터 없음\n")
+# update_balancelab_sheet: 2026-11-27 제거. 밸런스랩 [Q]Paid 는 sync_db_to_bl_paid.py 하나만 쓴다.
+#   두 스크립트가 같은 칸(E~G 네이버 검색, J~L 쇼핑, P·R·S 메타)을 썼는데 이쪽은 0 방지 장치가 없었고,
+#   메타 도달(U)은 DB 값이 2026-08-03 뒤로 없어 매 회차 0 으로 덮었다. bl_paid 는 GFA(AB~AE)까지 쓰고
+#   광고비 0 인 날은 시트를 그대로 둔다(수집경로-지도-2026-11-27, 정리 2).
+
 
 def update_coupang_funnel(sb, start_date, end_date):
     """쿠팡 Funnel 데이터 업데이트 (Funnel 탭 AQ~AT열)"""
@@ -518,12 +449,8 @@ def main():
         except Exception as e:
             print(f"  ❌ 에러: {e}\n")
     
-    # 밸런스랩 추가
-    try:
-        update_balancelab_sheet(sb, start_date, end_date)
-    except Exception as e:
-        print(f"  ❌ 밸런스랩 에러: {e}\n")
-    
+    # 밸런스랩 [Q]Paid 는 sync_db_to_bl_paid.py 가 쓴다(2026-11-27, 위 주석)
+
     # 쿠팡 funnel 추가
     try:
         update_coupang_funnel(sb, start_date, end_date)
