@@ -86,6 +86,9 @@ def main(argv: list) -> int:
         print(f"사용법: channel_collect.py <채널> [START END]  (날짜는 둘 다 주거나 둘 다 뺀다) 받은 것: {args}")
         return 2
     dates = args
+    if dates and not any(d for _, _, d, _, _ in parts):
+        print(f"참고: 이 채널은 날짜 인자를 쓰지 않는다. {dates} 는 무시하고 스크립트 기본 창으로 받는다")
+        dates = []
     results = []
     for k, s, d, e, t in parts:
         r = run_part(k, s, d, e, t * (BACKFILL_FACTOR if dates else 1), dates)

@@ -23,7 +23,8 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 2026-11-27: 30 → 45분. 최근 정기 회차가 24.7·30.0·26.7·30.2분(잘림)이라 빠듯했다. 네이버 부분 제한 합계만 44분
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
