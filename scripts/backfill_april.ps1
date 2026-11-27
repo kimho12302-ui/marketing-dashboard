@@ -21,7 +21,7 @@ if ($LASTEXITCODE -ne 0) { Write-Host "❌ Naver 실패" }
 
 Write-Host "`n[4/4] 시트 → Supabase 동기화..."
 Set-Location "C:\Users\김호\Projects\marketing-dashboard\scripts"
-& $PYTHON sync_all.py
+& $PYTHON sync_naver_sa_balancelab.py
 if ($LASTEXITCODE -ne 0) { Write-Host "❌ sync_all 실패" }
 
 Write-Host "`n========================================"

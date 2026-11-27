@@ -56,15 +56,6 @@ jobs:
       # 각 단계는 독립 실패 허용(continue-on-error): 한 소스가 죽어도 나머지는 수집.
       # ★ 그래서 워크플로 자체는 항상 success 로 끝난다. 실패는 마지막 "실패 스텝 요약"이 알린다.
       #   id 를 바꾸면 그 요약 스텝의 STEP_OUTCOMES 도 같이 고쳐야 한다.
-      - name: Collect all (밸런스랩 네이버 SA, 시트 역동기화는 아래 스텝)
-        id: collect_all
-        continue-on-error: true
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          ARG_START: ${{ github.event.inputs.start_date }}
-          ARG_END: ${{ github.event.inputs.end_date }}
-        run: python scripts/sync_all.py $ARG_START $ARG_END
-
       - name: 메타 광고 (API 직접 수집, stale 시트 대체)
         id: meta_ads
         continue-on-error: true
@@ -94,40 +85,17 @@ jobs:
         continue-on-error: true
         run: python scripts/sync_ga4_utm.py
 
-      - name: Naver SA (API 직접 수집, 전환매출 포함)
-        id: naver_sa
+      # 네이버 검색광고 창구 수집기 하나(2026-11-27, 수집경로 지도 순서 7). 두 계정의 캠페인(main·밸런스랩)·키워드 성과·
+      # 실제 검색어·등록 키워드를 차례로 받는다. 부분 스크립트·심박·적재 표는 그대로고, 부분별 성공·실패는 outputs 로 남겨
+      # 아래 「실패 스텝 요약」이 옛 이름 그대로 알린다. 옛 스텝 다섯(Collect all·Naver SA·키워드·검색어·등록 키워드)을 대신한다.
+      - name: 네이버 검색광고 (두 계정, 창구 수집기 하나)
+        id: naver
         continue-on-error: true
         env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           ARG_START: ${{ github.event.inputs.start_date }}
           ARG_END: ${{ github.event.inputs.end_date }}
-        run: python scripts/sync_naver_sa.py $ARG_START $ARG_END
-      # 키워드 단위 성과. 캠페인 단위(sync_naver_sa)와 별개 테이블(keyword_performance).
-      # 2026-05-04 이후 비어 있던 것을 2026-09 에 신규 수집기로 복구했다.
-      - name: Naver 키워드 성과 (키워드 단위)
-        id: naver_keywords
-        continue-on-error: true
-        env:
-          ARG_START: ${{ github.event.inputs.start_date }}
-          ARG_END: ${{ github.event.inputs.end_date }}
-        run: python scripts/sync_naver_keywords.py $ARG_START $ARG_END --apply
-
-      # 실제 검색어(등록 키워드가 아님). 파워링크·쇼핑검색, 두 계정(main·balancelab). 2026-09-18 신설.
-      # 원천 raw_naver_search_term → 대시보드 키워드 탭 > 네이버 검색어. 기본 최근 7일(보고서는 전일까지 확정).
-      - name: Naver 검색어 (실제 검색어, 두 계정)
-        id: naver_search_terms
-        continue-on-error: true
-        env:
-          ARG_START: ${{ github.event.inputs.start_date }}
-          ARG_END: ${{ github.event.inputs.end_date }}
-        run: python scripts/sync_naver_search_terms.py $ARG_START $ARG_END --apply
-
-      # 등록 키워드 목록 매일 스냅샷 → naver_sa_keyword. 대시보드 키워드 탭 「추가할 키워드」가
-      # "이미 등록됐나"를 가르는 데 쓴다. 2026-10-20 신설. 날짜 인자 없음(오늘 기준, 30일 실적 포함).
-      # 표가 아직 없으면(SQL 실행 전) 경고만 찍고 성공으로 끝난다. API 실패는 아무것도 안 쓰고 실패.
-      - name: Naver 등록 키워드 목록 (추가 후보 판정용)
-        id: naver_sa_keyword
-        continue-on-error: true
-        run: python scripts/sync_naver_sa_keywords.py --apply
+        run: python scripts/naver_sa_collect.py $ARG_START $ARG_END
 
       - name: DB → 브랜드별 Paid 시트
         id: sheet_all_brands
@@ -205,15 +173,16 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STEP_OUTCOMES: >-
             {
-            "수집 전체(sync_all)": "${{ steps.collect_all.outcome }}",
             "메타 광고": "${{ steps.meta_ads.outcome }}",
             "Google Ads": "${{ steps.google_ads.outcome }}",
             "GA4 퍼널": "${{ steps.ga4_funnel.outcome }}",
             "GA4 UTM": "${{ steps.ga4_utm.outcome }}",
-            "네이버 SA": "${{ steps.naver_sa.outcome }}",
-            "네이버 키워드": "${{ steps.naver_keywords.outcome }}",
-            "네이버 검색어": "${{ steps.naver_search_terms.outcome }}",
-            "네이버 등록 키워드": "${{ steps.naver_sa_keyword.outcome }}",
+            "네이버 검색광고(창구 전체)": "${{ steps.naver.outcome }}",
+            "네이버 SA": "${{ steps.naver.outputs.campaign_main }}",
+            "네이버 SA 밸런스랩 계정": "${{ steps.naver.outputs.campaign_balancelab }}",
+            "네이버 키워드": "${{ steps.naver.outputs.keywords }}",
+            "네이버 검색어": "${{ steps.naver.outputs.search_terms }}",
+            "네이버 등록 키워드": "${{ steps.naver.outputs.registered }}",
             "DB→브랜드별 Paid 시트": "${{ steps.sheet_all_brands.outcome }}",
             "DB→[Q]Paid 시트": "${{ steps.sheet_bl_paid.outcome }}",
             "DB→DataHub 시트": "${{ steps.sheet_datahub.outcome }}",

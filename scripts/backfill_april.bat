@@ -27,7 +27,7 @@ if errorlevel 1 echo ❌ Naver 실패
 echo.
 echo [4/4] 시트 → Supabase 동기화...
 cd /d C:\Users\김호\Projects\marketing-dashboard\scripts
-%PYTHON% sync_all.py
+%PYTHON% sync_naver_sa_balancelab.py
 if errorlevel 1 echo ❌ sync_all 실패
 
 echo.
