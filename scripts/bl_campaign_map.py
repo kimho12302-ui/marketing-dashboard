@@ -31,7 +31,11 @@ NOT_BALANCELAB = [
     (re.compile(r"벌크"), "saip"),
 ]
 # 브랜드도 제품도 아닌 것(외부 기관·별도 사업). 집계에서 뺀다.
-OTHER_BIZ = re.compile(r"와이에스환경|한국반려동물안전인증센터|수은세상|99\.브랜드")
+OTHER_BIZ = re.compile(r"와이에스환경|한국반려동물안전인증센터|수은세상")
+# 밸런스랩 브랜드 검색어 캠페인. 광고그룹이 01.브랜드(큐타액)·02.브랜드(큐모발)이고 키워드가
+# 큐모발검사·밸런스랩·밸런스랩타액 등이다. 2026-12-02 까지 OTHER_BIZ 로 빠져 있었다(실측으로 정정).
+# 제품은 캠페인명으로 못 가르니 제품 None. 제품별 표는 bl_product_spend_report 가 광고그룹으로 나눈다.
+BL_BRAND_SEARCH = re.compile(r"^99\.브랜드")
 
 
 def classify(campaign_name: str):
@@ -47,6 +51,8 @@ def classify(campaign_name: str):
             return brand, None
     if OTHER_BIZ.search(n):
         return None, None
+    if BL_BRAND_SEARCH.search(n):
+        return "balancelab", None
     for pat, product in PRODUCT_RULES:
         if pat.search(n):
             return "balancelab", product
