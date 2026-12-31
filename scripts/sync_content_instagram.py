@@ -103,6 +103,16 @@ def fetch_media_insights(media_id):
     return 0
 
 
+def split_unread(followers):
+    """{브랜드: 팔로워} → (읽힌 것, 못 읽은 브랜드 목록).
+
+    계정 연결이 풀리면 그래프 API 가 오류 대신 빈 값을 주어 팔로워가 0(None)으로 온다.
+    그걸 저장하면 0명이 실제 값처럼 보이고 심박은 성공으로 남는다(2026-12-31 밸런스랩).
+    """
+    ok = {b: f for b, f in followers.items() if f}
+    return ok, sorted(set(followers) - set(ok))
+
+
 def main():
     if not TOKEN:
         print("❌ META_ADS_TOKEN 환경변수 없음"); sys.exit(1)
@@ -126,7 +136,7 @@ def main():
             foll, media = fetch_discovery(my_ig, uname)
             is_owned = False  # discovery(너티)는 insights 불가 → 노출 0 유지
         else:
-            print(f"  ⚠ {brand}: 수집 불가 (소유계정 없음)"); continue
+            print(f"  ⚠ {brand}: 수집 불가 (소유계정 없음)"); followers_now[brand] = 0; continue
         followers_now[brand] = foll or 0
         cnt = 0
         impr_sum = 0
@@ -146,8 +156,14 @@ def main():
             cnt += 1
         print(f"  {brand}: 팔로워 {foll}, 기간내 게시물 {cnt}, 노출(reach) 합 {impr_sum}")
 
+    followers_now, unread = split_unread(followers_now)
+    if unread:
+        print(f"  ❌ 계정을 못 읽음: {', '.join(unread)} → 저장하지 않고 심박에 실패로 남김")
+
     rows = []
     for (date, brand, ct), v in agg.items():
+        if brand in unread:
+            continue
         foll = followers_now.get(brand, 0) or 0
         # engagement 컬럼 = numeric(6,4) → 참여율(%) 저장. (좋아요+댓글)/팔로워*100, 상한 99.9999
         eng_rate = round(min(99.9999, v["engagement"] / foll * 100), 4) if foll else 0
@@ -191,8 +207,11 @@ def main():
     print(f"✅ content_performance instagram {len(rows)}행 upsert 완료 (미디어 {len(media_rows)})")
     try:
         from heartbeat import record as hb
-        latest = max((r["date"] for r in media_rows), default=None)
-        hb("instagram_content", ok=True, rows=len(rows), latest_date=latest)
+        if unread:
+            hb("instagram_content", ok=False, note=f"계정을 못 읽음: {', '.join(unread)} (페이지 연결·권한 확인)")
+        else:
+            # 최신일 = 팔로워를 읽은 오늘. 마지막 게시물 날짜로 적으면 글을 안 올린 것이 「데이터 정지」로 보인다.
+            hb("instagram_content", ok=True, rows=len(rows), latest_date=today)
     except Exception:
         pass
 
