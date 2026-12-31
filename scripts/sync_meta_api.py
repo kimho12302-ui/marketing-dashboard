@@ -124,6 +124,9 @@ def _master_products():
     return _MASTER_CACHE
 
 
+API_ERRORS = []  # 광고비 조회 오류. 0행일 때 「집행 없음」과 「토큰 문제」를 가른다
+
+
 def fetch_insights(acct, since, until, level="campaign"):
     """일별 insights.
 
@@ -148,6 +151,7 @@ def fetch_insights(acct, since, until, level="campaign"):
         j = requests.get(url, params=params, timeout=40).json()
         if "error" in j:
             print(f"  ❌ {acct}: {j['error'].get('message')}")
+            API_ERRORS.append(acct)
             break
         rows += j.get("data", [])
         url = j.get("paging", {}).get("next")
@@ -309,7 +313,17 @@ def main():
             print("  ", {k: r[k] for k in ("date", "brand", "spend", "clicks", "conversions", "conversion_value")})
         return
 
-    # ★ 전 계정 0행 = 토큰 만료/권한 문제 → 정직하게 ok=False (가짜 🟢 방지)
+    # 오류 없이 0행이면 그 기간에 집행이 없는 것이다(2026-12-29 집행 중단). 실패로 적지 않는다.
+    if not all_rows and not API_ERRORS:
+        print("메타 0행: 조회는 정상, 이 기간 집행 없음")
+        try:
+            from heartbeat import record as hb
+            hb("meta", ok=True, rows=0, note="집행 없음")
+        except Exception:
+            pass
+        return
+
+    # ★ 0행인데 조회 오류가 있으면 토큰 만료/권한 문제 → 정직하게 ok=False (가짜 🟢 방지)
     if not all_rows:
         print("⚠ 메타 0행 수집 (토큰 만료/권한 문제 추정) → 하트비트 ok=False")
         try:
