@@ -23,7 +23,7 @@ HEADER_ROW = 3          # 헤더가 3행
 DATA_START = 4          # 데이터가 4행부터
 PID_COL = 7             # G열 (1-based)
 SB_URL = "https://phcfydxgwkmjiogerqmm.supabase.co"
-SB_KEY = os.environ.get("SUPABASE_ANON_KEY") or "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg"
+from db_key import DB_KEY as SB_KEY, rest_headers  # 키 값은 저장소에 적지 않는다
 APPLY = "--apply" in sys.argv
 
 # 마스터가 쓰는 브랜드 어휘. 초안 행의 브랜드명을 이 말로 적어야 기존 행과 섞인다.
@@ -36,7 +36,7 @@ def fetch(path):
     out, off = [], 0
     while True:
         req = urllib.request.Request(f"{SB_URL}{path}&order=id.asc&offset={off}&limit=1000",
-                                     headers={"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY})
+                                     headers=rest_headers(SB_KEY))
         d = json.load(urllib.request.urlopen(req, timeout=120))
         out += d
         if len(d) < 1000:

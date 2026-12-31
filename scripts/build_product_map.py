@@ -22,7 +22,7 @@
 import csv, os, re, sys, collections, urllib.request, json
 
 SB_URL = "https://phcfydxgwkmjiogerqmm.supabase.co"
-SB_KEY = os.environ.get("SUPABASE_ANON_KEY") or "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg"
+from db_key import DB_KEY as SB_KEY, rest_headers  # 키 값은 저장소에 적지 않는다
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "product_map.csv")
 SALES_DAYS = 90  # 판매 SKU 후보를 모을 기간. 짧으면 안 팔린 제품이 후보에서 빠진다.
 
@@ -39,7 +39,7 @@ def q(path):
     sep = "&" if "?" in path else "?"
     while True:
         req = urllib.request.Request(f"{SB_URL}{path}{sep}order=id.asc&offset={off}&limit=1000",
-                                     headers={"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY})
+                                     headers=rest_headers(SB_KEY))
         d = json.load(urllib.request.urlopen(req, timeout=120))
         out += d
         if len(d) < 1000:

@@ -55,8 +55,7 @@ ACCOUNTS = {
     "balancelab": "~/.naver-searchad-balancelab/config.json",
 }
 SB_URL = os.environ.get("SUPABASE_URL") or "https://phcfydxgwkmjiogerqmm.supabase.co"
-# sync_naver_keywords.py 와 같은 anon 기본값(워크플로에 SUPABASE 시크릿이 없다).
-SB_KEY = os.environ.get("SUPABASE_ANON_KEY") or "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg"
+from db_key import DB_KEY as SB_KEY  # 키 값은 저장소에 적지 않는다
 
 
 def brand_from_campaign(campaign: str) -> str:

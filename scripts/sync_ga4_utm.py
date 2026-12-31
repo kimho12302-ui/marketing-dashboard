@@ -16,7 +16,7 @@ GA4_PROPERTY = 'properties/433673281'
 GA4_SHEET_ID = '1iFhY2G9fm4wxDeG8D1mhSzEEmu428GQYcsCHbY2M66c'
 UTM_TAB = 'UTM_유입분석'
 SUPABASE_URL = 'https://phcfydxgwkmjiogerqmm.supabase.co'
-SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg'
+from db_key import DB_KEY as SUPABASE_KEY  # 키 값은 저장소에 적지 않는다
 
 
 def fetch_utm_data(start_date, end_date):

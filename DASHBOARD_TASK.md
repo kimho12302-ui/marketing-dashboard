@@ -7,7 +7,7 @@
 
 ## Supabase 접속 정보
 - URL: https://phcfydxgwkmjiogerqmm.supabase.co
-- Anon Key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg
+- 키: 저장소에 적지 않는다. `scripts/db_key.py` 가 환경변수에서 읽는다
 
 ## Supabase 테이블
 - `daily_sales`: date, brand, channel, orders, revenue, aov

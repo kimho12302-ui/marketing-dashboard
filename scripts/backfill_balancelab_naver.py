@@ -40,10 +40,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 CONFIG_PATH = os.path.expanduser("~/.naver-searchad-balancelab/config.json")
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://phcfydxgwkmjiogerqmm.supabase.co")
-SUPABASE_KEY = os.environ.get(
-    "SUPABASE_KEY",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg",
-)
+from db_key import DB_KEY as SUPABASE_KEY  # 키 값은 저장소에 적지 않는다
 FIELDS = json.dumps(["impCnt", "clkCnt", "salesAmt", "ccnt", "convAmt"])
 METRICS = ("spend", "impressions", "clicks", "conversions", "conversion_value")
 
