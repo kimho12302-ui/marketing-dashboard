@@ -4,5 +4,5 @@ google-auth>=2.0
 google-api-python-client>=2.0
 gspread>=6.0
 google-analytics-data>=0.18
-supabase>=2.0
+supabase>=2.16  # 새 키(sb_secret_...)를 받는 첫 판. 이보다 옛 판은 "Invalid API key" 로 멈춘다
 requests>=2.31
