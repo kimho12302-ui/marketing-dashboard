@@ -27,7 +27,7 @@ SA = os.path.expanduser("~/.naver-searchad/google-service-account.json")
 BL_ID = "1sQclVno_knYQ3v9-0jZEcwuWuRrP84J481V4wD_ab74"
 QPAID_GID = 1297683241
 SB_URL = "https://phcfydxgwkmjiogerqmm.supabase.co"
-SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg"
+from db_key import DB_KEY as SB_KEY  # 키 값은 저장소에 적지 않는다
 
 # [Q]Paid 채널별 컬럼 (cost, imp, click) — A1 letters
 CH_COLS = {

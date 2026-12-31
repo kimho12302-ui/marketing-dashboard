@@ -35,6 +35,14 @@ jobs:
           python-version: "3.12"
       - name: Install deps
         run: pip install -r requirements.txt
+
+      # DB 키는 저장소에 적지 않는다(scripts/db_key.py). 시크릿이 비었으면 수집을 시작하기 전에 여기서 멈춘다
+      - name: DB 키 준비
+        env:
+          DB_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$DB_KEY" ]; then echo "::error::저장소 시크릿 SUPABASE_SERVICE_ROLE_KEY 가 없습니다"; exit 1; fi
+          echo "SUPABASE_SERVICE_ROLE_KEY=$DB_KEY" >> "$GITHUB_ENV"
       - name: 메타 재수집
         env:
           META_ADS_TOKEN: ${{ secrets.META_ADS_TOKEN }}

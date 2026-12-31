@@ -17,7 +17,7 @@ SA = os.path.expanduser('~/.naver-searchad/google-service-account.json')
 MAIN_ID = "1FzxDCyR9FyAIduf7Q0lfUIOzvSqVlod21eOFqaPrXio"
 BL_ID = "1sQclVno_knYQ3v9-0jZEcwuWuRrP84J481V4wD_ab74"
 SB_URL = "https://phcfydxgwkmjiogerqmm.supabase.co"
-SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg"
+from db_key import DB_KEY as SB_KEY  # 키 값은 저장소에 적지 않는다
 
 # (cost_col, imp_col, click_col) 0-based
 NUTTY = {"naver_search": (6,7,8), "naver_shopping": (11,12,13), "meta": (17,20,19), "gfa": (29,30,32), "google_pmax": (44,45,47)}

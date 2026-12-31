@@ -44,9 +44,7 @@ if END > TODAY:
 print(f"📅 처리 범위 {START} ~ {END}" + ("" if len(_dates) >= 2 else f"  (기본 최근 {DEFAULT_WINDOW_DAYS}일)"))
 
 SB_URL = os.environ.get("SUPABASE_URL") or "https://phcfydxgwkmjiogerqmm.supabase.co"
-# 환경변수 우선, 없으면 레포 공통 상수. 워크플로에 SUPABASE 시크릿이 없어서
-# env 필수로 두면 daily-sync 에서 매번 조용히 죽는다(continue-on-error: true).
-SB_KEY = os.environ.get("SUPABASE_ANON_KEY") or "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg"
+from db_key import DB_KEY as SB_KEY  # 키 값은 저장소에 적지 않는다
 
 from bl_campaign_map import classify as bl_classify
 # 두 계정 순회(ACCOUNTS·use_account·api_get)는 공용 모듈로 옮겼다(2026-10-20).

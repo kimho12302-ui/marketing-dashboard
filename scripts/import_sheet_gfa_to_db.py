@@ -49,7 +49,7 @@ print(f"📅 처리 범위 {START} ~ {END}" + ("" if len(_dates) >= 2 else f"  (
 SA_JSON = os.path.expanduser("~/.naver-searchad/google-service-account.json")
 SHEET_ID = "1FzxDCyR9FyAIduf7Q0lfUIOzvSqVlod21eOFqaPrXio"
 SB_URL = "https://phcfydxgwkmjiogerqmm.supabase.co"
-SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg"
+from db_key import DB_KEY as SB_KEY  # 키 값은 저장소에 적지 않는다
 # 탭 → (브랜드, 구매금액 열 위치). GFA COST/imp/CLICK 열(AD/AE/AG)은 세 탭이 같다.
 # ★ [I]Paid 는 AJ 가 '구매'가 아니라 '특이사항'이다(2026-09-15 헤더 확인). 구매금액 열이 아예 없어
 #   BUY_AMT=35 로 읽으면 특이사항 텍스트를 금액으로 집어넣는다 → None 으로 두고 건너뛴다.

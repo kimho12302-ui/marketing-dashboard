@@ -6,7 +6,7 @@ import requests
 import json
 
 SUPABASE_URL = "https://phcfydxgwkmjiogerqmm.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoY2Z5ZHhnd2ttamlvZ2VycW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1Njg4NjQsImV4cCI6MjA4OTE0NDg2NH0.M0ThTSK0kBvN71rccvzQpr3dQuL52oRs_Tj9MT7VWRg"
+from db_key import DB_KEY as SUPABASE_KEY  # 키 값은 저장소에 적지 않는다
 
 # Try creating tables by upserting a dummy row first, then deleting
 # Actually, with just anon key we can't create tables.

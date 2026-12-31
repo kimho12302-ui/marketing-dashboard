@@ -189,7 +189,7 @@ Settings → 일일 입력 → 상단 패널
 | `GOOGLE_ADS_REFRESH_TOKEN` | Google Ads API | 7일 (프로덕션 전환 시 영구) |
 | `GOOGLE_SA_KEY` | GA4 + Sheets API | 영구 |
 | `NEXT_PUBLIC_SUPABASE_URL` | DB 연결 | 영구 |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | DB 인증 | 영구 |
+| `SUPABASE_SERVICE_ROLE_KEY` | DB 인증(서버 전용, 저장소에 적지 않는다) | 영구 |
 | `META_NUTTY_AD_ACCOUNT` | 너티 광고 계정 ID | 영구 |
 | `META_IRONPET_AD_ACCOUNT` | 아이언펫 광고 계정 ID | 영구 |
 | `GOOGLE_ADS_CLIENT_ID` | OAuth 클라이언트 | 영구 |
